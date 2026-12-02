@@ -77,3 +77,41 @@ pintarFicha("#ficha-principal", `Recibo ${factura.numero}`, {
     "Precio mensual": `${factura.precioUnitario} ${configuracion.moneda}`,
     Importe: `${importe} ${configuracion.moneda}`
 });
+
+/* 1.2 Referencias y copia */
+
+/* Referencia al mismo objeto */
+const alias = factura;
+console.log(alias === factura);
+
+/* Copia superficial */
+const copiaSuperficial = { ...factura, numero: "F-2027-0001" };
+console.log(copiaSuperficial === factura);
+console.log(copiaSuperficial.cliente === factura.cliente);
+
+/* La copia superficial comparte los objetos anidados */
+
+/* Copia independiente */
+const duplicado = structuredClone(factura);
+duplicado.numero = "F-2027-0001";
+duplicado.fecha = "2027-01-02";
+duplicado.unidades = 1;
+duplicado.cliente.email = "rafa@example.com";
+duplicado.socio.tarifa = "mañanas";
+
+/* Comprobamos que la original no cambia */
+console.log(factura.cliente.email);
+console.log(duplicado.cliente.email);
+console.log(duplicado.cliente === factura.cliente);
+
+/* Mostramos el duplicado */
+pintarFicha("#oferta", `Recibo ${duplicado.numero}`, {
+    Fecha: duplicado.fecha,
+    Cliente: duplicado.cliente.nombre,
+    Email: duplicado.cliente.email,
+    "Número de socio": duplicado.socio.numeroSocio,
+    Tarifa: duplicado.socio.tarifa,
+    Concepto: duplicado.concepto,
+    Meses: duplicado.unidades,
+    Importe: `${duplicado.unidades * duplicado.precioUnitario} ${configuracion.moneda}`
+});

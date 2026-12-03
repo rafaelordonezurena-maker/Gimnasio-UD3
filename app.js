@@ -1,14 +1,17 @@
 // =============================================================================
 // app.js · UD03 · Proyecto de facturación
-// Ámbito: (Gimnasio)
+// Ámbito: Gimnasio
 // =============================================================================
 
-// Funciones de pintado que se dan hechas (ver ui.js).
+/* Importamos las funciones */
 import { pintarFicha, pintarTabla, mostrarEstado } from "./ui.js";
 
-// Prueba de carga: si ves este mensaje en la consola, el script está enlazado.
+/* Prueba de carga */
 console.log("app.js cargado correctamente");
 mostrarEstado("app.js cargado correctamente");
+
+
+/* 1.1 Objetos literales */
 
 /* Configuración del gimnasio */
 const configuracion = Object.freeze({
@@ -61,22 +64,6 @@ delete factura.notaInterna;
 
 /* configuracion.iva = 0.10; */
 
-/* Calculamos el importe */
-const importe = factura.unidades * factura.precioUnitario;
-
-/* Mostramos el recibo */
-pintarFicha("#ficha-principal", `Recibo ${factura.numero}`, {
-    Fecha: factura.fecha,
-    Cliente: factura.cliente.nombre,
-    NIF: factura.cliente.nif,
-    Gimnasio: factura.emisor.nombre,
-    "Número de socio": factura.socio.numeroSocio,
-    Tarifa: factura.socio.tarifa,
-    Concepto: factura.concepto,
-    Meses: factura.unidades,
-    "Precio mensual": `${factura.precioUnitario} ${configuracion.moneda}`,
-    Importe: `${importe} ${configuracion.moneda}`
-});
 
 /* 1.2 Referencias y copia */
 
@@ -104,14 +91,96 @@ console.log(factura.cliente.email);
 console.log(duplicado.cliente.email);
 console.log(duplicado.cliente === factura.cliente);
 
-/* Mostramos el duplicado */
-pintarFicha("#oferta", `Recibo ${duplicado.numero}`, {
-    Fecha: duplicado.fecha,
-    Cliente: duplicado.cliente.nombre,
-    Email: duplicado.cliente.email,
-    "Número de socio": duplicado.socio.numeroSocio,
-    Tarifa: duplicado.socio.tarifa,
-    Concepto: duplicado.concepto,
-    Meses: duplicado.unidades,
-    Importe: `${duplicado.unidades * duplicado.precioUnitario} ${configuracion.moneda}`
+
+/* 1.3 Métodos y this */
+
+/* Operaciones de los recibos */
+const operaciones = {
+    calcularBase() {
+        return this.unidades * this.precioUnitario;
+    },
+
+    calcularDescuento() {
+        if (this.socio.tarifa === "mañanas") {
+            return this.calcularBase() * 0.10;
+        }
+        return 0;
+    },
+
+    calcularIva() {
+        return (this.calcularBase() - this.calcularDescuento()) * configuracion.iva;
+    },
+
+    calcularTotal() {
+        return this.calcularBase() - this.calcularDescuento() + this.calcularIva();
+    }
+};
+
+/* Asignamos los métodos al original */
+factura.calcularBase = operaciones.calcularBase;
+factura.calcularDescuento = operaciones.calcularDescuento;
+factura.calcularIva = operaciones.calcularIva;
+factura.calcularTotal = operaciones.calcularTotal;
+
+/* Asignamos los métodos al duplicado */
+duplicado.calcularBase = operaciones.calcularBase;
+duplicado.calcularDescuento = operaciones.calcularDescuento;
+duplicado.calcularIva = operaciones.calcularIva;
+duplicado.calcularTotal = operaciones.calcularTotal;
+
+/* Comprobamos la base */
+console.log(factura.calcularBase());
+console.log(duplicado.calcularBase());
+
+/* Si guardamos el método en una variable, pierde su this */
+// const calcular = factura.calcularTotal;
+// calcular();
+
+/* Mostramos los dos recibos */
+function pintarFacturas() {
+    pintarFicha("#ficha-principal", `Recibo ${factura.numero}`, {
+        Fecha: factura.fecha,
+        Cliente: factura.cliente.nombre,
+        NIF: factura.cliente.nif,
+        Gimnasio: factura.emisor.nombre,
+        "Número de socio": factura.socio.numeroSocio,
+        Tarifa: factura.socio.tarifa,
+        Concepto: factura.concepto,
+        Meses: factura.unidades,
+        "Precio mensual": `${factura.precioUnitario} ${configuracion.moneda}`,
+        Base: `${factura.calcularBase()} ${configuracion.moneda}`,
+        Descuento: `${factura.calcularDescuento()} ${configuracion.moneda}`,
+        IVA: `${factura.calcularIva()} ${configuracion.moneda}`,
+        Total: `${factura.calcularTotal()} ${configuracion.moneda}`
+    });
+
+    pintarFicha("#oferta", `Recibo ${duplicado.numero}`, {
+        Fecha: duplicado.fecha,
+        Cliente: duplicado.cliente.nombre,
+        Email: duplicado.cliente.email,
+        "Número de socio": duplicado.socio.numeroSocio,
+        Tarifa: duplicado.socio.tarifa,
+        Concepto: duplicado.concepto,
+        Meses: duplicado.unidades,
+        "Precio mensual": `${duplicado.precioUnitario} ${configuracion.moneda}`,
+        Base: `${duplicado.calcularBase()} ${configuracion.moneda}`,
+        Descuento: `${duplicado.calcularDescuento()} ${configuracion.moneda}`,
+        IVA: `${duplicado.calcularIva()} ${configuracion.moneda}`,
+        Total: `${duplicado.calcularTotal()} ${configuracion.moneda}`
+    });
+}
+
+pintarFacturas();
+
+/* Botón para recalcular */
+const botonRecalcular = document.querySelector("#recalcular");
+
+/* Incorrecto: this sería el botón y no la factura */
+// botonRecalcular.addEventListener("click", factura.calcularTotal);
+
+/* Añadimos un mes y actualizamos */
+botonRecalcular.addEventListener("click", () => {
+    factura.unidades += 1;
+    pintarFacturas();
+    mostrarEstado(`Total recalculado: ${factura.calcularTotal()} ${configuracion.moneda}`);
 });
